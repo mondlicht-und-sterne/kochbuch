@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kochbuch</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Georgia,serif;background:#1A2B22;color:#F5EFE6;padding:1.5rem .8rem}
+h1{font-size:2rem;text-align:center;color:#F5EFE6;letter-spacing:1px}
+.sub{text-align:center;opacity:.6;margin-bottom:1.2rem;font-size:.85rem;font-family:system-ui,Arial,sans-serif}
+.wrap{max-width:750px;margin:0 auto}
+button.small{width:auto;padding:8px 16px;font-size:.85rem;background:#24382F;color:#F5EFE6;border:1px solid #38503F;border-radius:20px;cursor:pointer;white-space:nowrap;font-family:system-ui,Arial,sans-serif}
+button.ghost{background:#24382F;color:#F5EFE6;border:1px solid #38503F}
+button.active{background:#D97A4E;color:#fff;border-color:#D97A4E}
+.card{background:#24382F;padding:.8rem 1rem;border-radius:14px;margin-bottom:.6rem;border:1px solid #38503F;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kat-line{font-size:.85rem;opacity:.6;margin-top:2px;font-family:system-ui,Arial,sans-serif;color:#C8D6C9}
+.details{display:none;margin-top:12px;border-top:1px solid #38503F;padding-top:12px;white-space:pre-wrap;line-height:1.6;font-size:.95rem;font-family:system-ui,Arial,sans-serif}
+.details.open{display:block}
+.zub-titel{color:#D97A4E;font-weight:800;font-size:1rem;display:block;margin-top:14px;margin-bottom:4px}
+.photo{width:100%;height:220px;border-radius:12px;overflow:hidden;margin-top:16px}
+.photo img{width:100%;height:100%;object-fit:cover}
+.catbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:.8rem;scrollbar-width:none}
+.catbar::-webkit-scrollbar{display:none}
+.fav-btn{cursor:pointer;font-size:.8rem;font-weight:700;padding:5px 10px;border-radius:20px;border:1px solid #38503F;white-space:nowrap;font-family:system-ui,Arial,sans-serif;background:#1A2B22;color:#F5EFE6}
+.fav-btn.on{background:#D97A4E;color:#fff;border-color:#D97A4E}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>KOCHBUCH</h1>
+<p class="sub">Alle sehen das Gleiche - wie beim Meissen-Kalender</p>
+
+<div class="catbar" id="catbar"></div>
+<div style="margin-bottom:.8rem"><button class="small ghost" id="btn-fav" onclick="setFilter('fav')">Favoriten</button></div>
+
+<div id="summary" style="background:#24382F;padding:.7rem;border-radius:10px;margin-bottom:.8rem;text-align:center;border:1px solid #38503F;font-size:.9rem;font-family:system-ui,Arial,sans-serif"></div>
+<div id="list"></div>
+
+<p style="text-align:center;opacity:.4;font-size:.8rem;margin-top:1.5rem;font-family:system-ui,Arial,sans-serif">Tippen zum Aufklappen - Alle sehen den gleichen Stand</p>
+</div>
+
+<script>
+// HIER REZEPTE EINTRAGEN
+// photo: Link zum Bild - wird NUR aufgeklappt GANZ UNTEN unter der Zubereitung gezeigt
+// Wenn kein Bild: photo: ""
+// Neue Kategorie? Einfach bei kat: einen neuen Namen eintragen, sie erscheint automatisch oben
+
+const REZEPTE = [
+  {
+    name: "Spaghetti Bolognese",
+    kat: "Hauptgericht",
+    zutaten: "500g Hackfleisch\n1 Zwiebel\n2 Knoblauchzehen\n400g Tomaten (Dose)\n500g Spaghetti\nSalz, Pfeffer, Oregano",
+    zubereitungen: [
+      { titel: "1. Nudeln", text: "1. Wasser mit viel Salz zum Kochen bringen.\n2. Spaghetti 9 Min al dente kochen.\n3. Abgießen, etwas Nudelwasser aufheben." },
+      { titel: "2. Soße", text: "1. Zwiebel und Knoblauch würfeln und in Olivenöl anbraten.\n2. Hackfleisch dazu und krümelig braten.\n3. Tomaten dazu, 20 Min köcheln lassen, würzen.\n4. Nudeln mit Soße mischen und servieren." }
+    ],
+    fav: true,
+    photo: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=800"
+  },
+  {
+    name: "Kartoffelsuppe",
+    kat: "Suppe / Eintopf",
+    zutaten: "800g Kartoffeln\n2 Karotten\n1 Zwiebel\n1L Gemüsebrühe\n200g Wiener Würstchen",
+    steps: "1. Kartoffeln, Karotten, Zwiebel würfeln.\n2. In Brühe 20 Min kochen.\n3. Hälfte pürieren, Würstchen rein, servieren.",
+    fav: false,
+    photo: ""
+  },
+  {
+    name: "Pancakes",
+    kat: "Frühstück",
+    zutaten: "200g Mehl\n2 Eier\n250ml Milch\n1 EL Zucker\n1 Prise Salz",
+    steps: "1. Alles zu einem glatten Teig verrühren.\n2. In der Pfanne portionsweise goldbraun backen.\n3. Mit Ahornsirup oder Früchten servieren.",
+    fav: true,
+    photo: ""
+  }
+];
+
+let filter='all';
+let openId=-1;
+let favs = JSON.parse(localStorage.getItem('kochbuch_favs')||'[]');
+
+function getKategorien(){return [...new Set(REZEPTE.map(r=>r.kat))]}
+
+function renderCatBar(){
+  let cats=getKategorien();
+  let html=`<button class="small ${filter==='all'?'active':'ghost'}" onclick="setFilter('all')">Alle</button>`;
+  cats.forEach(c=>{html+=`<button class="small ${filter===c?'active':'ghost'}" onclick="setFilter('${c.replace(/'/g,"\\'")}')">${c}</button>`});
+  document.getElementById('catbar').innerHTML=html;
+  document.getElementById('btn-fav').classList.toggle('active',filter==='fav');
+}
+
+function setFilter(f){filter=f;openId=-1;renderCatBar();render()}
+function toggleOpen(i){openId=openId===i?-1:i;render()}
+
+function toggleFav(e,name){
+  e.stopPropagation();
+  if(favs.includes(name)){favs=favs.filter(f=>f!==name)}else{favs.push(name)}
+  localStorage.setItem('kochbuch_favs',JSON.stringify(favs));
+  render();
+}
+
+function getZubereitungHTML(r){
+  if(r.zubereitungen && r.zubereitungen.length>0){
+    return r.zubereitungen.map(z=>`<span class="zub-titel">${z.titel}</span>${z.text}`).join('')
+  }
+  return r.steps||'';
+}
+
+function render(){
+  renderCatBar();
+  let list=document.getElementById('list');
+  let sum=document.getElementById('summary');
+  let shown=REZEPTE.map((r,idx)=>({r,idx}));
+  if(filter==='fav') shown=shown.filter(({r})=>favs.includes(r.name));
+  else if(filter!=='all') shown=shown.filter(({r})=>r.kat===filter);
+  sum.innerHTML=`<b>${shown.length} ${shown.length===1?'Rezept':'Rezepte'}</b> ${filter!=='all'&&filter!=='fav'?` - ${filter}`:''} ${filter==='fav'?' - Favoriten':''} &nbsp; - &nbsp; Für alle gleich`;
+  if(shown.length===0){list.innerHTML='<p style="text-align:center;opacity:.4;padding:2rem">Kein Rezept gefunden.</p>';return}
+  list.innerHTML=shown.map(({r,idx:i})=>{
+    let isFav=favs.includes(r.name);
+    return`<div class="card" onclick="toggleOpen(${i})">
+      <div class="row">
+        <div style="flex:1"><b style="font-size:1rem">${r.name}</b><div class="kat-line">${r.kat}</div></div>
+        <span class="fav-btn ${isFav?'on':''}" onclick="toggleFav(event,'${r.name.replace(/'/g,"\\'")}')">${isFav?'Favorit':'Favorit?'}</span>
+        <span style="opacity:.5;font-size:.8rem;font-family:system-ui,Arial,sans-serif">${openId===i?'Hoch':'Runter'}</span>
+      </div>
+      <div class="details ${openId===i?'open':''}" onclick="event.stopPropagation()">
+        <span style="opacity:.6;font-size:.85rem">${r.kat}</span><br><br>
+        <b>Zutaten:</b><br>${r.zutaten}<br><br>
+        <b>Zubereitung:</b><br>${getZubereitungHTML(r)}
+        ${r.photo?`<div class="photo"><img src="${r.photo}"></div>`:''}
+      </div>
+    </div>`}).join('');
+}
+render();
+</script>
+</body>
+</html>
