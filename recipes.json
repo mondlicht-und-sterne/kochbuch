@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Spaghetti Bolognese",
+    "kat": "Hauptgericht",
+    "zutaten": "500g Hackfleisch\n1 Zwiebel\n2 Knoblauchzehen\n400g Tomaten (Dose)\n500g Spaghetti\nSalz, Pfeffer, Oregano",
+    "zubereitungen": [
+      { "titel": "1. Nudeln", "text": "1. Wasser mit viel Salz zum Kochen bringen.\n2. Spaghetti 9 Min al dente kochen.\n3. Abgießen, etwas Nudelwasser aufheben." },
+      { "titel": "2. Soße", "text": "1. Zwiebel und Knoblauch würfeln und in Olivenöl anbraten.\n2. Hackfleisch dazu und krümelig braten.\n3. Tomaten dazu, 20 Min köcheln lassen, würzen.\n4. Nudeln mit Soße mischen und servieren." }
+    ],
+    "fav": true,
+    "photo": "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=800"
+  },
+  {
+    "name": "Kartoffelsuppe",
+    "kat": "Suppe / Eintopf",
+    "zutaten": "800g Kartoffeln\n2 Karotten\n1 Zwiebel\n1L Gemüsebrühe\n200g Wiener Würstchen",
+    "steps": "1. Kartoffeln, Karotten, Zwiebel würfeln.\n2. In Brühe 20 Min kochen.\n3. Hälfte pürieren, Würstchen rein, servieren.",
+    "fav": false,
+    "photo": ""
+  },
+  {
+    "name": "Pancakes",
+    "kat": "Frühstück",
+    "zutaten": "200g Mehl\n2 Eier\n250ml Milch\n1 EL Zucker\n1 Prise Salz",
+    "steps": "1. Alles zu einem glatten Teig verrühren.\n2. In der Pfanne portionsweise goldbraun backen.\n3. Mit Ahornsirup oder Früchten servieren.",
+    "fav": true,
+    "photo": ""
+  }
+]
