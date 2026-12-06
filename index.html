@@ -23,6 +23,9 @@ label{font-size:.8rem;opacity:.5}
 .zutat-filter{background:#0f1e24;padding:1rem;border-radius:12px;margin-bottom:1rem;border:1px solid #1e3a44;text-align:center}
 .zutat-filter p{font-size:.9rem;margin-bottom:.6rem;opacity:.7}
 .zutat-filter p b{color:#3aafb0}
+.kat-filter{background:#0f1e24;padding:1rem;border-radius:12px;margin-bottom:1rem;border:1px solid #1e3a44;text-align:center}
+.kat-filter p{font-size:.9rem;margin-bottom:.6rem;opacity:.7}
+.kat-filter p b{color:#3aafb0}
 </style></head>
 <body><div class="wrap">
 <h1>🍳 KOCHBUCH</h1><p class="sub">Deine Rezepte. Einfach. Lecker.</p>
@@ -34,6 +37,11 @@ label{font-size:.8rem;opacity:.5}
 <textarea id="steps" placeholder="Zubereitung&#10;1. Zwiebel würfeln und anbraten...&#10;2. Hack dazu..."></textarea>
 <label><input type="checkbox" id="fav" style="width:auto;margin-right:8px"> Lieblingsrezept ⭐</label>
 <button onclick="addRecipe()">Rezept speichern</button>
+</div>
+
+<div class="kat-filter">
+<p><b>Kategorie wählen:</b> Was willst du heute kochen?</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center" id="kat-buttons"></div>
 </div>
 
 <div class="zutat-filter">
@@ -59,7 +67,9 @@ label{font-size:.8rem;opacity:.5}
 </div>
 
 <script>
-let recipes=[];let filter='all';let zutatFilter='all';let editing=-1;let openId=-1;
+let recipes=[];let filter='all';let zutatFilter='all';let katFilter='all';let editing=-1;let openId=-1;
+const KAT_EMOJIS = {'Hauptgericht':'🍝','Suppe / Eintopf':'🍲','Salat':'🥗','Snack':'🍿','Dessert / Kuchen':'🍰','Frühstück':'🥐','Getränk':'🥤','Sonstiges':'🍳'};
+const ALL_KATS = ['Hauptgericht','Suppe / Eintopf','Salat','Snack','Dessert / Kuchen','Frühstück','Getränk','Sonstiges'];
 function normalizeRecipe(r){
   let zutaten = r.zutaten || r.ingredients || r.zutat || "";
   if(Array.isArray(zutaten)) zutaten = zutaten.join('\n');
@@ -97,6 +107,19 @@ function save(){localStorage.setItem('kochbuch',JSON.stringify(recipes));render(
 function addRecipe(){let n=document.getElementById('name').value.trim();if(!n)return alert('Wie heißt das Rezept?');recipes.unshift({name:n,kat:document.getElementById('kat').value,zutaten:document.getElementById('zutaten').value.trim(),steps:document.getElementById('steps').value.trim(),fav:document.getElementById('fav').checked,photo:null});['name','zutaten','steps'].forEach(id=>document.getElementById(id).value='');document.getElementById('fav').checked=false;save()}
 function setFilter(f){filter=f;document.getElementById('btn-all').classList.toggle('active',f==='all');document.getElementById('btn-fav').classList.toggle('active',f==='fav');render()}
 function setZutatFilter(z){zutatFilter=z;['all',2,3,4,5,6].forEach(v=>{let el=document.getElementById('z-'+v);if(el) el.classList.toggle('active', z===v)});render()}
+function setKatFilter(k){katFilter=k;document.querySelectorAll('#kat-buttons button').forEach(b=>{b.classList.toggle('active', b.dataset.kat===k)});render()}
+function renderKatButtons(){
+  // Alle Kategorien aus dem Formular + alle Kategorien die wirklich in deinen Rezepten vorkommen
+  let fromRecipes = [...new Set(recipes.map(r=>r.kat).filter(Boolean))];
+  let all = [...ALL_KATS];
+  fromRecipes.forEach(k=>{ if(!all.includes(k)) all.push(k); });
+  let container = document.getElementById('kat-buttons');
+  let countFor = (kat)=> recipes.filter(r=>r.kat===kat).length;
+  container.innerHTML = `<button class="small ghost ${katFilter==='all'?'active':''}" data-kat="all" onclick="setKatFilter('all')">Alle Kategorien (${recipes.length})</button>` + all.map(k=>{
+    let emoji = KAT_EMOJIS[k] || '🍽️';
+    return `<button class="small ghost ${katFilter===k?'active':''}" data-kat="${k}" onclick="setKatFilter('${k.replace(/'/g,"\\'")}')">${emoji} ${k} (${countFor(k)})</button>`;
+  }).join('');
+}
 function toggleOpen(i){openId=openId===i?-1:i;render()}
 function toggleFav(i){recipes[i].fav=!recipes[i].fav;save()}
 function changePhoto(i,input){let f=input.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{recipes[i].photo=e.target.result;save()};r.readAsDataURL(f)}
@@ -110,7 +133,7 @@ function photoHtml(r,i){
   if(r.photo) return `<div class="photo" style="border-style:solid" onclick="document.getElementById('f-${i}').click()"><img src="${r.photo}"></div><input type="file" id="f-${i}" accept="image/*" style="display:none" onchange="changePhoto(${i},this)">`;
   return `<div class="photo" onclick="document.getElementById('f-${i}').click()"><div class="photo-noimg"><b>📷 Aktuell kein Bild vorhanden.</b>Tippen zum Hinzufügen</div></div><input type="file" id="f-${i}" accept="image/*" style="display:none" onchange="changePhoto(${i},this)">`;
 }
-function render(){let q=(document.getElementById('search').value||'').toLowerCase();let list=document.getElementById('list');let sum=document.getElementById('summary');let favCount=recipes.filter(r=>r.fav).length;sum.innerHTML=`<b>${recipes.length} ${recipes.length===1?'Rezept':'Rezepte'}</b> &nbsp; • &nbsp; <span style="color:#3aafb0">⭐ ${favCount} Favoriten</span>`;let shown=recipes.map((r,idx)=>({r,idx})).filter(({r})=>r.name.toLowerCase().includes(q)||r.kat.toLowerCase().includes(q)||r.zutaten.toLowerCase().includes(q));if(filter==='fav')shown=shown.filter(({r})=>r.fav);if(zutatFilter!=='all'){shown=shown.filter(({r})=>{let c=countZutaten(r.zutaten);if(zutatFilter===6) return c>5; return c===zutatFilter;});}if(shown.length===0){list.innerHTML='<p style="text-align:center;opacity:.4;padding:2rem">Kein Rezept mit dieser Zutaten-Anzahl gefunden. Versuch mal eine andere Anzahl! 🍳</p>';return}list.innerHTML=shown.map(({r,idx:i})=>{
+function render(){renderKatButtons();let q=(document.getElementById('search').value||'').toLowerCase();let list=document.getElementById('list');let sum=document.getElementById('summary');let favCount=recipes.filter(r=>r.fav).length;sum.innerHTML=`<b>${recipes.length} ${recipes.length===1?'Rezept':'Rezepte'}</b> &nbsp; • &nbsp; <span style="color:#3aafb0">⭐ ${favCount} Favoriten</span>${katFilter!=='all'?` &nbsp; • &nbsp; <span style="color:#3aafb0">Zeige: ${katFilter}</span>`:''}`;let shown=recipes.map((r,idx)=>({r,idx})).filter(({r})=>r.name.toLowerCase().includes(q)||r.kat.toLowerCase().includes(q)||r.zutaten.toLowerCase().includes(q));if(filter==='fav')shown=shown.filter(({r})=>r.fav);if(katFilter!=='all')shown=shown.filter(({r})=>r.kat===katFilter);if(zutatFilter!=='all'){shown=shown.filter(({r})=>{let c=countZutaten(r.zutaten);if(zutatFilter===6) return c>5; return c===zutatFilter;});}if(shown.length===0){list.innerHTML=`<p style="text-align:center;opacity:.4;padding:2rem">Kein Rezept gefunden${katFilter!=='all'?` in der Kategorie "${katFilter}"`:''}.<br>Versuch mal eine andere Kategorie oder Zutaten-Anzahl! 🍳</p>`;return}list.innerHTML=shown.map(({r,idx:i})=>{
 if(editing===i){return`<div class="card">${photoHtml(r,i)}<b class="editname" contenteditable="true" onblur="saveName(${i},this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">${r.name}</b><div style="margin-top:8px"><label>Kategorie</label><select class="editinput" id="edit-kat-${i}"><option ${r.kat==='Hauptgericht'?'selected':''}>Hauptgericht</option><option ${r.kat==='Suppe / Eintopf'?'selected':''}>Suppe / Eintopf</option><option ${r.kat==='Salat'?'selected':''}>Salat</option><option ${r.kat==='Snack'?'selected':''}>Snack</option><option ${r.kat==='Dessert / Kuchen'?'selected':''}>Dessert / Kuchen</option><option ${r.kat==='Frühstück'?'selected':''}>Frühstück</option><option ${r.kat==='Getränk'?'selected':''}>Getränk</option><option ${r.kat==='Sonstiges'?'selected':''}>Sonstiges</option></select><label>Zutaten</label><textarea class="editinput" id="edit-zutaten-${i}">${r.zutaten}</textarea><label>Zubereitung</label><textarea class="editinput" id="edit-steps-${i}">${r.steps}</textarea></div><div class="row">${r.photo?`<button class="small" onclick="removePhoto(${i})">🗑️ Foto entfernen</button>`:''}</div><div class="row"><button class="small" style="background:#3aafb0;color:#071014;font-weight:800" onclick="saveEdit(${i})">✅ Speichern</button><button class="small" onclick="cancelEdit()">Abbrechen</button></div></div>`}
 return`<div class="card">${photoHtml(r,i)}<div style="display:flex;justify-content:space-between;gap:8px"><b class="editname" contenteditable="true" onblur="saveName(${i},this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">${r.name}</b><span style="cursor:pointer;font-size:1.2rem" onclick="toggleFav(${i})">${r.fav?'⭐':'☆'}</span></div><div style="font-size:.85rem;opacity:.6;margin:6px 0">${r.kat} • <span style="color:#3aafb0">🧂 ${countZutaten(r.zutaten)} Zutaten</span></div><span class="badge">${r.kat}</span><div class="details ${openId===i?'open':''}"><b>Zutaten:</b><br>${r.zutaten||'Keine Zutaten eingetragen'}<br><br><b>Zubereitung:</b><br>${r.steps||'Keine Zubereitung eingetragen'}</div><div class="row"><button class="small" onclick="toggleOpen(${i})">${openId===i?'Zuklappen ▲':'Rezept ansehen ▼'}</button><button class="small" onclick="editRecipe(${i})">✏️ Bearbeiten</button><button class="small" onclick="del(${i})">Rezept löschen</button></div></div>`}).join('')}
 loadRecipes();
